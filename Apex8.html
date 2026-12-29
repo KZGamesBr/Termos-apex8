@@ -1,0 +1,2739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Apex 8 — Sinuca 3D (Edição Desenhada à Mão)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #090d14;
+      --panel-bg: rgba(16, 22, 32, 0.9);
+      --panel-border: rgba(255, 248, 231, 0.28);
+      --ink-line: #fff8e7;
+      --accent: #00e5a3;
+      --accent-dark: #00b886;
+      --gold: #f6c453;
+      --danger: #ff5c6c;
+      --text: #f7f3e8;
+      --muted: #b0b8c8;
+      --sketch-shadow: 3px 3px 0px rgba(0, 0, 0, 0.78);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 35%, rgba(28, 18, 10, 0.72), rgba(5, 8, 14, 0.94));
+      backdrop-filter: blur(8px);
+      transition: opacity 0.2s ease;
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: min(92vw, 434px);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 22px 17px 25px 18px / 18px 24px 17px 23px;
+      padding: 20px 18px;
+      box-shadow: 7px 7px 0px rgba(0, 0, 0, 0.78), 0 24px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      position: relative;
+    }
+
+    .logo-svg {
+      width: 58px;
+      height: 58px;
+      margin-bottom: 4px;
+      filter: drop-shadow(2px 3px 0px rgba(0, 0, 0, 0.7));
+      transform: rotate(-2deg);
+    }
+
+    .game-title {
+      font-family: 'Caveat', 'Outfit', sans-serif;
+      font-size: 2.35rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #fffcf2 25%, #00e5a3 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .game-subtitle {
+      font-family: 'Caveat', 'Outfit', sans-serif;
+      font-size: 1.08rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .wallet-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(246, 196, 83, 0.11);
+      border: 1.5px dashed rgba(246, 196, 83, 0.55);
+      border-radius: 15px 12px 16px 13px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--gold);
+      box-shadow: var(--sketch-shadow);
+    }
+
+    .bet-box {
+      background: rgba(255, 248, 231, 0.04);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 16px 13px 18px 14px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      text-align: left;
+      box-shadow: var(--sketch-shadow);
+    }
+
+    .bet-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .bet-input {
+      width: 88px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 10px 8px 11px 9px;
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      text-align: right;
+    }
+
+    .side-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .side-btn {
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      border-radius: 11px 9px 12px 10px;
+    }
+
+    .side-btn.active {
+      background: rgba(246, 196, 83, 0.22);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .menu-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .mode-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1.5px solid var(--panel-border);
+      background: rgba(255, 248, 231, 0.06);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.86rem;
+      padding: 10px 12px;
+      border-radius: 14px 11px 15px 12px / 11px 14px 12px 15px;
+      box-shadow: var(--sketch-shadow);
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.1s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 248, 231, 0.13);
+      border-color: rgba(255, 248, 231, 0.52);
+    }
+
+    .btn:active {
+      transform: translate(2px, 2px) scale(0.98);
+      box-shadow: 1px 1px 0px rgba(0, 0, 0, 0.78);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #061812;
+      border-color: #d7fff2;
+      font-weight: 800;
+    }
+
+    .btn-danger {
+      background: rgba(255, 92, 108, 0.18);
+      border-color: rgba(255, 138, 149, 0.65);
+      color: #ffc2c8;
+    }
+
+    .diff-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .diff-btn {
+      padding: 7px 4px;
+      font-size: 0.76rem;
+      border-radius: 12px 10px 13px 11px;
+    }
+
+    .diff-btn.active {
+      background: rgba(0, 229, 163, 0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .menu-gear {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 25;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 14px 11px 15px 12px;
+      border: 1.5px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--sketch-shadow);
+      cursor: pointer;
+    }
+
+    .menu-gear.hidden {
+      display: none;
+    }
+
+    .menu-gear:hover {
+      border-color: var(--accent);
+    }
+
+    .menu-gear svg,
+    .icon-btn svg,
+    .setting-row svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .settings-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 7, 12, 0.75);
+      backdrop-filter: blur(6px);
+    }
+
+    .settings-modal.hidden {
+      display: none;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 15px 12px 16px 13px;
+      background: rgba(255, 248, 231, 0.04);
+      border: 1.5px dashed var(--panel-border);
+      margin-bottom: 10px;
+      text-align: left;
+      gap: 10px;
+    }
+
+    .setting-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .setting-desc {
+      font-size: 0.69rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toggle-btn {
+      min-width: 66px;
+      padding: 6px 10px;
+      border-radius: 14px 11px 13px 12px;
+      border: 1.5px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.7);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle-btn.on {
+      background: rgba(0, 229, 163, 0.22);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #hud.hidden {
+      display: none;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 16px 13px 17px 14px;
+      padding: 4px 11px;
+      box-shadow: var(--sketch-shadow);
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+
+    .p-chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 10px 8px 11px 9px;
+      border: 1.5px solid transparent;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .p-chip.active {
+      background: rgba(0, 229, 163, 0.17);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .p-chip.hidden {
+      display: none;
+    }
+
+    .p-tag {
+      font-size: 0.64rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .p-coins {
+      font-size: 0.65rem;
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    .hud-timer {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      padding: 0 7px;
+      border-left: 1.5px dashed var(--panel-border);
+      border-right: 1.5px dashed var(--panel-border);
+    }
+
+    .hud-timer.hidden {
+      display: none;
+    }
+
+    .hud-timer.warn {
+      color: var(--gold);
+    }
+
+    .hud-timer.danger {
+      color: var(--danger);
+    }
+
+    .hud-actions {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 5px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      height: 31px;
+      min-width: 31px;
+      padding: 0 8px;
+      border-radius: 12px 10px 13px 11px;
+      border: 1.5px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: var(--sketch-shadow);
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .icon-btn.active-tool {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(246, 196, 83, 0.18);
+    }
+
+    .power-panel {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 16px 13px 17px 14px;
+      padding: 7px 6px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: var(--sketch-shadow);
+      pointer-events: auto;
+      backdrop-filter: blur(8px);
+    }
+
+    .power-panel.show {
+      display: flex;
+    }
+
+    .mini-label {
+      font-family: 'Caveat', 'Outfit', sans-serif;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .power-track {
+      position: relative;
+      width: 18px;
+      height: 124px;
+      border-radius: 12px 10px 12px 10px;
+      background: rgba(0, 0, 0, 0.58);
+      border: 1.5px solid rgba(255, 248, 231, 0.24);
+      overflow: hidden;
+      cursor: ns-resize;
+      touch-action: none;
+    }
+
+    .power-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: linear-gradient(0deg, #00e5a3, #f6c453, #ff5c6c);
+      border-radius: 10px;
+      pointer-events: none;
+    }
+
+    .power-pct {
+      font-size: 0.62rem;
+      font-weight: 700;
+      min-width: 26px;
+      text-align: center;
+    }
+
+    .dial-panel {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 16px 12px 15px 13px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: var(--sketch-shadow);
+      pointer-events: auto;
+      backdrop-filter: blur(8px);
+    }
+
+    .scroll-dial {
+      position: relative;
+      width: 96px;
+      height: 26px;
+      border-radius: 10px 8px 11px 9px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(255, 248, 231, 0.05) 0px,
+        rgba(255, 248, 231, 0.05) 2px,
+        rgba(255, 248, 231, 0.34) 3px,
+        rgba(255, 248, 231, 0.05) 4px,
+        rgba(255, 248, 231, 0.05) 10px
+      );
+      border: 1.5px solid rgba(255, 248, 231, 0.26);
+      cursor: ew-resize;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    .scroll-dial::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: var(--accent);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .spin-panel {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 17px 14px 16px 13px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: var(--sketch-shadow);
+      pointer-events: auto;
+      backdrop-filter: blur(8px);
+    }
+
+    .spin-zone {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      border-radius: 48% 52% 47% 53% / 52% 47% 53% 48%;
+      border: 1.5px dashed rgba(255, 122, 136, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .spin-zone.locked-safe {
+      border-style: solid;
+      border-color: rgba(0, 229, 163, 0.75);
+    }
+
+    .spin-ball {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 49% 51% 48% 52% / 51% 49% 52% 48%;
+      background: radial-gradient(circle at 32% 30%, #fff 0%, #e4e9f0 58%, #9aa8b8 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: inset -2px -3px 7px rgba(0, 0, 0, 0.38);
+      pointer-events: none;
+    }
+
+    .spin-cross-h,
+    .spin-cross-v {
+      position: absolute;
+      background: rgba(0, 0, 0, 0.24);
+      pointer-events: none;
+    }
+
+    .spin-cross-h {
+      left: 6px;
+      right: 6px;
+      top: 50%;
+      height: 1px;
+    }
+
+    .spin-cross-v {
+      top: 6px;
+      bottom: 6px;
+      left: 50%;
+      width: 1px;
+    }
+
+    .spin-dot {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 46% 54% 50% 50%;
+      background: #ff3b4e;
+      border: 1.5px solid #fff;
+      transform: translate(-50%, -50%);
+      left: 50%;
+      top: 50%;
+      pointer-events: none;
+    }
+
+    .spin-hint {
+      font-family: 'Caveat', 'Outfit', sans-serif;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      max-width: 86px;
+      font-weight: 700;
+      line-height: 1.05;
+    }
+
+    .spin-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .bih-badge {
+      position: absolute;
+      top: 45px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 22, 32, 0.92);
+      border: 1.5px dashed var(--accent);
+      color: var(--accent);
+      padding: 3px 11px;
+      border-radius: 14px 11px 15px 12px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      box-shadow: var(--sketch-shadow);
+      display: none;
+      pointer-events: none;
+    }
+
+    .bih-badge.show {
+      display: block;
+    }
+
+    #toast {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 22, 32, 0.95);
+      border: 1.5px solid var(--accent);
+      color: var(--text);
+      padding: 5px 13px;
+      border-radius: 15px 12px 16px 13px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      box-shadow: var(--sketch-shadow);
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <button class="menu-gear" id="btn-menu-settings" title="Configurações">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Config</span>
+  </button>
+
+  <div id="settings-modal" class="settings-modal hidden">
+    <div class="card">
+      <h2 style="font-size:1.55rem; margin-bottom:14px;">Configurações</h2>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Tacada puxando o taco</div>
+          <div class="setting-desc">Desative para usar a barra lateral de força</div>
+        </div>
+        <button class="toggle-btn on" id="btn-toggle-pull">ON</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Assistência de mira</div>
+          <div class="setting-desc">Mostra ou esconde os palitinhos de previsão</div>
+        </div>
+        <button class="toggle-btn on" id="btn-toggle-aim">ON</button>
+      </div>
+
+      <button class="btn btn-primary" id="btn-close-settings" style="width:100%;">Fechar</button>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="p-chip active" id="p1-box">
+        <span id="p1-name">J1</span>
+        <span class="p-tag" id="p1-group">Aberta</span>
+        <span class="p-coins" id="p1-coins">100m</span>
+      </div>
+      <div class="hud-timer" id="hud-timer">30s</div>
+      <div class="p-chip" id="p2-box">
+        <span class="p-tag" id="p2-group">Aberta</span>
+        <span class="p-coins" id="p2-coins">100m</span>
+        <span id="p2-name">CPU</span>
+      </div>
+    </div>
+
+    <div class="bih-badge" id="bih-badge">Arraste qualquer bola na mesa</div>
+
+    <div class="hud-actions">
+      <button class="icon-btn" id="btn-move-balls" title="Arrastar qualquer bola" style="display:none;">
+        <span>Posicionar</span>
+      </button>
+      <button class="icon-btn" id="btn-cam" title="Trocar câmera">
+        <svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        <span id="cam-label">3D</span>
+      </button>
+      <button class="icon-btn" id="btn-hud-settings" title="Configurações">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-sound" title="Som">
+        <svg id="icon-sound-on" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-pause" title="Pausa">
+        <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+      </button>
+    </div>
+
+    <div class="power-panel" id="power-panel">
+      <span class="mini-label">Força</span>
+      <div class="power-track" id="power-track"><div class="power-fill" id="power-fill"></div></div>
+      <span class="power-pct" id="power-pct">0%</span>
+    </div>
+
+    <div class="dial-panel">
+      <span class="mini-label">Ajuste fino</span>
+      <div class="scroll-dial" id="scroll-dial" title="Arraste para girar o taco devagar"></div>
+    </div>
+
+    <div class="spin-panel">
+      <span class="mini-label">Efeito / Pulo</span>
+      <div class="spin-zone" id="spin-zone">
+        <div class="spin-ball" id="spin-ball">
+          <div class="spin-cross-h"></div>
+          <div class="spin-cross-v"></div>
+        </div>
+        <div class="spin-dot" id="spin-dot"></div>
+      </div>
+      <div class="spin-hint" id="spin-status">Centro</div>
+      <div class="spin-btns">
+        <button class="btn" id="btn-reset-spin" style="padding:2px 7px; font-size:0.6rem; border-radius:8px 6px 9px 7px;">Centro</button>
+        <button class="btn" id="btn-toggle-miscue" style="padding:2px 7px; font-size:0.6rem; border-radius:8px 6px 9px 7px;">Sem espirro</button>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+  </div>
+
+  <div id="menu-screen" class="screen">
+    <div class="card">
+      <svg class="logo-svg" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="#11161d" stroke="#00e5a3" stroke-width="3" />
+        <circle cx="50" cy="46" r="20" fill="#fff" />
+        <text x="50" y="54" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="800" font-size="24" fill="#090d12">8</text>
+      </svg>
+      <div class="game-title">APEX 8</div>
+      <div class="game-subtitle">Sinuca 3D • Barzinho Brasileiro</div>
+
+      <div class="wallet-bar">
+        <span>J1: <strong id="menu-c1">100</strong> moedas</span>
+        <span>J2: <strong id="menu-c2">100</strong> moedas</span>
+      </div>
+
+      <div class="bet-box">
+        <div class="bet-top">
+          <span>Aposta da partida:</span>
+          <input type="number" class="bet-input" id="bet-amount" min="1" max="100" value="20" />
+        </div>
+        <div style="font-size:0.68rem; color:var(--muted);">Contra CPU, aposte moedas para ganhar pelo lado escolhido:</div>
+        <div class="side-row">
+          <button class="btn side-btn active" id="btn-side-1">Jogar como J1</button>
+          <button class="btn side-btn" id="btn-side-2">Jogar como J2</button>
+        </div>
+      </div>
+
+      <div class="menu-grid">
+        <button class="btn btn-primary" id="btn-mode-ai">Apostar vs Computador</button>
+        <div class="diff-row">
+          <button class="btn diff-btn" data-diff="easy">Fácil</button>
+          <button class="btn diff-btn active" data-diff="medium">Médio</button>
+          <button class="btn diff-btn" data-diff="hard">Difícil</button>
+        </div>
+        <div class="mode-pair">
+          <button class="btn" id="btn-mode-local">2 Jogadores</button>
+          <button class="btn" id="btn-mode-crazy">Mira Louca</button>
+        </div>
+        <button class="btn" id="btn-mode-custom">Personalizado (Livre • Só J1)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause-screen" class="screen hidden">
+    <div class="card">
+      <h2 style="font-size:1.55rem; margin-bottom:12px;">Pausa</h2>
+      <div class="menu-grid">
+        <button class="btn btn-primary" id="btn-resume">Continuar</button>
+        <button class="btn" id="btn-pause-restart">Reiniciar</button>
+        <button class="btn btn-danger" id="btn-pause-menu">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="win-screen" class="screen hidden">
+    <div class="card">
+      <h2 id="win-title" style="font-size:1.75rem; margin-bottom:6px; color:var(--accent);">Vitória!</h2>
+      <p id="win-reason" style="color:var(--muted); margin-bottom:16px; font-size:0.88rem;"></p>
+      <div class="menu-grid">
+        <button class="btn btn-primary" id="btn-win-restart">Jogar Novamente</button>
+        <button class="btn" id="btn-win-menu">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // CONSTANTES FÍSICAS E GEOMÉTRICAS DA MESA
+      // =========================================================================
+      const TABLE_L = 2.54;
+      const TABLE_W = 1.27;
+      const HALF_L = TABLE_L / 2;
+      const HALF_W = TABLE_W / 2;
+      const BALL_R = 0.032;
+      const POCKET_R = 0.076;
+      const FIXED_DT = 1 / 240;
+      const MAX_SHOT_SPEED = 5.4;
+      const TURN_TIME = 30;
+      const JUMP_SPIN_THRESHOLD = 0.42;
+      const MISCUE_RADIUS_THRESHOLD = 1.0;
+
+      const COLORS = {
+        0: '#f8f9fa', 1: '#f5c518', 2: '#1d63dc', 3: '#d93025', 4: '#6f42c1',
+        5: '#f26b1d', 6: '#188038', 7: '#7f1d1d', 8: '#14181f', 9: '#f5c518',
+        10: '#1d63dc', 11: '#d93025', 12: '#6f42c1', 13: '#f26b1d', 14: '#188038', 15: '#7f1d1d'
+      };
+
+      const POCKETS = [
+        { x: -HALF_L + 0.012, z: -HALF_W + 0.012 },
+        { x: 0, z: -HALF_W - 0.022 },
+        { x: HALF_L - 0.012, z: -HALF_W + 0.012 },
+        { x: -HALF_L + 0.012, z: HALF_W - 0.012 },
+        { x: 0, z: HALF_W + 0.022 },
+        { x: HALF_L - 0.012, z: HALF_W - 0.012 }
+      ];
+
+      // =========================================================================
+      // ESTADO GLOBAL DO JOGO
+      // =========================================================================
+      const state = {
+        mode: 'ai',
+        humanSide: 1,
+        bet: 20,
+        coins: { 1: 100, 2: 100 },
+        difficulty: 'medium',
+        pullCueEnabled: true,
+        aimAssistEnabled: true,
+        preventMiscue: false,
+        crazyAngleOffset: 0,
+        crazyFlip: false,
+        freeBallMode: false,
+        selectedBallId: null,
+        cameraMode: '3d',
+        camYaw: 0,
+        soundEnabled: true,
+        paused: false,
+        gameOver: false,
+        inGame: false,
+        moving: false,
+        currentPlayer: 1,
+        groups: { 1: null, 2: null },
+        openTable: true,
+        breakShot: true,
+        ballInHand: false,
+        aimAngle: 0,
+        pullBack: 0,
+        power: 0,
+        spinX: 0,
+        spinY: 0,
+        shotInfo: null,
+        aiThinking: false,
+        turnTimeLeft: TURN_TIME,
+        timerActive: false
+      };
+
+      // =========================================================================
+      // SÍNTESE E EFEITOS SONOROS
+      // =========================================================================
+      const AudioFX = {
+        ctx: null,
+        noiseBuf: null,
+        hitAudio: null,
+        pocketAudio: null,
+        init() {
+          if (!this.hitAudio) {
+            this.hitAudio = new Audio('bolacombola');
+            this.hitAudio.preload = 'auto';
+          }
+          if (!this.pocketAudio) {
+            this.pocketAudio = new Audio('bolaencaçapada');
+            this.pocketAudio.preload = 'auto';
+          }
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+            const len = this.ctx.sampleRate * 0.12;
+            this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = this.noiseBuf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.015));
+            }
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        playFileOrFallback(audioEl, fallbackFn, vol = 0.6) {
+          if (!state.soundEnabled) return;
+          if (audioEl) {
+            const clone = audioEl.cloneNode();
+            clone.volume = Math.max(0.05, Math.min(1, vol));
+            clone.play().catch(() => fallbackFn(vol));
+          } else {
+            fallbackFn(vol);
+          }
+        },
+        fallbackHit(intensity = 0.6) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const vol = Math.min(0.6, 0.1 + intensity * 0.48);
+          const osc = this.ctx.createOscillator();
+          const og = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1100, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.032);
+          og.gain.setValueAtTime(vol * 0.55, now);
+          og.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(og);
+          og.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        },
+        fallbackPocket() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(68, now + 0.18);
+          g.gain.setValueAtTime(0.28, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        },
+        ballHit(intensity = 0.6) {
+          this.playFileOrFallback(this.hitAudio, v => this.fallbackHit(v), 0.25 + intensity * 0.65);
+        },
+        pocket() {
+          this.playFileOrFallback(this.pocketAudio, () => this.fallbackPocket(), 0.75);
+        },
+        cueStrike(power = 0.5) {
+          this.playFileOrFallback(this.hitAudio, v => this.fallbackHit(v), 0.2 + power * 0.5);
+        }
+      };
+
+      // =========================================================================
+      // TEXTURAS PROCEDURAIS
+      // =========================================================================
+      function createFeltTex() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0d7a52';
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 12000; i++) {
+          const a = Math.random() * 0.06;
+          ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,25,15,${a})`;
+          ctx.fillRect(Math.random() * 512, Math.random() * 256, 2, 2);
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(3, 1.5);
+        return t;
+      }
+
+      function createWoodTex() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#24130a';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 2) {
+          const wave = Math.sin(y * 0.12) * 8 + Math.cos(y * 0.04) * 6;
+          const r = Math.max(22, Math.min(68, Math.floor(38 + wave + Math.random() * 6)));
+          const g = Math.max(12, Math.min(38, Math.floor(20 + wave * 0.5 + Math.random() * 4)));
+          const b = Math.max(6, Math.min(22, Math.floor(11 + wave * 0.25 + Math.random() * 3)));
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(0, y, 256, 2);
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        return t;
+      }
+
+      function createSignTex(title, sub, bgColor, accentColor) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 192;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, 512, 192);
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(12, 12, 488, 168);
+        ctx.fillStyle = '#fffbeb';
+        ctx.font = '800 42px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(title, 256, 78);
+        ctx.fillStyle = accentColor;
+        ctx.font = '700 22px Outfit, sans-serif';
+        ctx.fillText(sub, 256, 128);
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+
+      function createBallTex(num) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const col = COLORS[num] || '#fff';
+        if (num === 0) {
+          ctx.fillStyle = '#f8f9fa';
+          ctx.fillRect(0, 0, 512, 256);
+        } else if (num >= 9) {
+          ctx.fillStyle = '#f6f7f9';
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.fillStyle = col;
+          ctx.fillRect(0, 62, 512, 132);
+        } else {
+          ctx.fillStyle = col;
+          ctx.fillRect(0, 0, 512, 256);
+        }
+        if (num > 0) {
+          [128, 384].forEach(cx => {
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(cx, 128, 38, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#111';
+            ctx.font = '800 44px Outfit, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(num), cx, 131);
+          });
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+
+      // =========================================================================
+      // CENA 3D, ILUMINAÇÃO E AMBIENTE DE BARZINHO
+      // =========================================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#23160d');
+      scene.fog = new THREE.Fog('#23160d', 11.0, 24.0);
+
+      const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.05, 35);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight('#fff3d6', 1.05));
+      scene.add(new THREE.HemisphereLight('#fde68a', '#3b2416', 0.72));
+
+      const keyLight = new THREE.SpotLight('#fffbeb', 3.4, 18, Math.PI / 2.5, 0.45, 0.9);
+      keyLight.position.set(0, 3.3, 0.1);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      scene.add(keyLight);
+
+      const barWarmLight = new THREE.PointLight('#fbbf24', 2.4, 14);
+      barWarmLight.position.set(0, 1.85, -3.2);
+      scene.add(barWarmLight);
+
+      const frontFillLight = new THREE.PointLight('#fde68a', 1.8, 14);
+      frontFillLight.position.set(0, 1.9, 3.4);
+      scene.add(frontFillLight);
+
+      const sideLightL = new THREE.PointLight('#fcd34d', 1.4, 12);
+      sideLightL.position.set(-4.0, 1.75, 0);
+      scene.add(sideLightL);
+
+      const sideLightR = new THREE.PointLight('#fb7185', 1.5, 12);
+      sideLightR.position.set(4.0, 1.75, 0);
+      scene.add(sideLightR);
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(16, 16),
+        new THREE.MeshStandardMaterial({ color: '#3a2a1d', roughness: 0.78 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.82;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: '#5c3a24', roughness: 0.78 });
+      const tileMat = new THREE.MeshStandardMaterial({ color: '#784c2e', roughness: 0.58 });
+      const ceilingMat = new THREE.MeshStandardMaterial({ color: '#3f2718', roughness: 0.85 });
+      const beamMat = new THREE.MeshStandardMaterial({ color: '#2b190e', roughness: 0.7 });
+      const counterMat = new THREE.MeshStandardMaterial({ color: '#6e3d1e', roughness: 0.42 });
+      const doorMat = new THREE.MeshStandardMaterial({ color: '#4e2b15', roughness: 0.5 });
+      const windowGlowMat = new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#f59e0b', emissiveIntensity: 0.45, roughness: 0.2 });
+      const crateMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.52 });
+      const crateRedMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.52 });
+      const bottleGreen = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.2, metalness: 0.1 });
+      const bottleAmber = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.2, metalness: 0.1 });
+      const bottleClear = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.15, transparent: true, opacity: 0.65 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: '#e0f2fe', roughness: 0.1, transparent: true, opacity: 0.7 });
+      const stoolMat = new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.48 });
+      const lampShadeMat = new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.38, metalness: 0.25 });
+
+      const ceilingGroup = new THREE.Group();
+      const lampGroup = new THREE.Group();
+      scene.add(ceilingGroup, lampGroup);
+
+      function addSceneBox(w, h, d, x, y, z, mat, parent = scene) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      }
+
+      const ROOM_W = 11.2;
+      const ROOM_D = 9.2;
+      const ROOM_H = 3.8;
+      const HW = ROOM_W / 2;
+      const HD = ROOM_D / 2;
+
+      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W + 0.4, 0.18, ROOM_D + 0.4), ceilingMat);
+      ceiling.position.set(0, ROOM_H - 0.82, 0);
+      ceilingGroup.add(ceiling);
+
+      [-3.2, 0, 3.2].forEach(bx => {
+        addSceneBox(0.22, 0.18, ROOM_D, bx, ROOM_H - 0.94, 0, beamMat, ceilingGroup);
+      });
+
+      addSceneBox(ROOM_W, ROOM_H, 0.24, 0, ROOM_H / 2 - 0.82, -HD, wallMat);
+      addSceneBox(ROOM_W, 0.42, 0.26, 0, -0.35, -HD + 0.01, tileMat);
+
+      addSceneBox(ROOM_W, ROOM_H, 0.24, 0, ROOM_H / 2 - 0.82, HD, wallMat);
+      addSceneBox(ROOM_W, 0.42, 0.26, 0, -0.35, HD - 0.01, tileMat);
+
+      addSceneBox(0.24, ROOM_H, ROOM_D, -HW, ROOM_H / 2 - 0.82, 0, wallMat);
+      addSceneBox(0.26, 0.42, ROOM_D, -HW + 0.01, -0.35, 0, tileMat);
+
+      addSceneBox(0.24, ROOM_H, ROOM_D, HW, ROOM_H / 2 - 0.82, 0, wallMat);
+      addSceneBox(0.26, 0.42, ROOM_D, HW - 0.01, -0.35, 0, tileMat);
+
+      addSceneBox(0.95, 1.95, 0.08, -2.4, 0.15, HD - 0.12, doorMat);
+      addSceneBox(1.3, 0.9, 0.06, -HW + 0.13, 1.25, -1.2, windowGlowMat);
+      addSceneBox(0.06, 0.9, 1.3, -HW + 0.14, 1.25, -1.2, beamMat);
+
+      const sign1 = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.55, 0.56),
+        new THREE.MeshBasicMaterial({ map: createSignTex('BOTECÃO DO ZÉ', 'CERVEJA GELADA • SINUCA', '#24140b', '#f59e0b') })
+      );
+      sign1.position.set(0, 2.05, -HD + 0.14);
+      scene.add(sign1);
+
+      const sign2 = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.2, 0.46),
+        new THREE.MeshBasicMaterial({ map: createSignTex('TIRA-GOSTO', 'TORRESMO • BATATA • PINGA', '#152b1e', '#22c55e') })
+      );
+      sign2.position.set(-2.55, 1.92, -HD + 0.14);
+      scene.add(sign2);
+
+      const sign3 = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.2, 0.46),
+        new THREE.MeshBasicMaterial({ map: createSignTex('SINUCA DO BAR', 'VALE UMA GELADA', '#2b1318', '#fb7185') })
+      );
+      sign3.position.set(2.55, 1.92, -HD + 0.14);
+      scene.add(sign3);
+
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.45, 8), new THREE.MeshStandardMaterial({ color: '#111' }));
+      cord.position.set(0, 2.35, 0);
+      lampGroup.add(cord);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.16, 20, 1, true), lampShadeMat);
+      shade.material.side = THREE.DoubleSide;
+      shade.position.set(0, 1.62, 0);
+      lampGroup.add(shade);
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 12, 12),
+        new THREE.MeshBasicMaterial({ color: '#fef9c3' })
+      );
+      bulb.position.set(0, 1.56, 0);
+      lampGroup.add(bulb);
+
+      addSceneBox(5.6, 0.95, 0.7, 0, -0.34, -3.55, counterMat);
+      addSceneBox(5.74, 0.06, 0.8, 0, 0.15, -3.55, counterMat);
+      addSceneBox(5.4, 0.06, 0.05, 0, -0.15, -3.19, tileMat);
+
+      addSceneBox(4.6, 0.05, 0.36, 0, 0.92, -4.32, counterMat);
+      addSceneBox(4.6, 0.05, 0.36, 0, 1.42, -4.32, counterMat);
+
+      const bottleGeo = new THREE.CylinderGeometry(0.044, 0.054, 0.27, 12);
+      const neckGeo = new THREE.CylinderGeometry(0.017, 0.027, 0.1, 12);
+      for (let i = -5; i <= 5; i++) {
+        const bx = i * 0.36;
+        const bMat = i % 3 === 0 ? bottleClear : (Math.abs(i) % 2 === 0 ? bottleGreen : bottleAmber);
+        const body = new THREE.Mesh(bottleGeo, bMat);
+        body.position.set(bx, 1.08, -4.32);
+        scene.add(body);
+        const neck = new THREE.Mesh(neckGeo, bMat);
+        neck.position.set(bx, 1.26, -4.32);
+        scene.add(neck);
+      }
+
+      for (let i = -4; i <= 4; i++) {
+        const bx = i * 0.44;
+        const bMat = Math.abs(i) % 2 === 0 ? bottleAmber : bottleGreen;
+        const body = new THREE.Mesh(bottleGeo, bMat);
+        body.position.set(bx, 1.58, -4.32);
+        scene.add(body);
+      }
+
+      const cupGeo = new THREE.CylinderGeometry(0.042, 0.032, 0.11, 14);
+      [-1.55, -1.25, -0.95, 0.85, 1.15, 1.45].forEach(cx => {
+        const cup = new THREE.Mesh(cupGeo, glassMat);
+        cup.position.set(cx, 0.23, -3.52);
+        scene.add(cup);
+      });
+
+      addSceneBox(0.55, 0.32, 0.42, -2.55, -0.65, -3.45, crateMat);
+      addSceneBox(0.55, 0.32, 0.42, -2.55, -0.33, -3.45, crateMat);
+      addSceneBox(0.55, 0.32, 0.42, 2.55, -0.65, -3.45, crateRedMat);
+      addSceneBox(0.55, 0.32, 0.42, 2.55, -0.33, -3.45, crateMat);
+
+      const seatGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.05, 16);
+      const postGeo = new THREE.CylinderGeometry(0.025, 0.03, 0.65, 10);
+      [-1.65, -0.55, 0.55, 1.65].forEach(sx => {
+        const seat = new THREE.Mesh(seatGeo, stoolMat);
+        seat.position.set(sx, -0.15, -2.95);
+        seat.castShadow = true;
+        scene.add(seat);
+        const post = new THREE.Mesh(postGeo, stoolMat);
+        post.position.set(sx, -0.49, -2.95);
+        scene.add(post);
+      });
+
+      addSceneBox(0.68, 0.04, 0.68, 3.35, -0.12, -1.45, counterMat);
+      addSceneBox(0.05, 0.7, 0.05, 3.35, -0.47, -1.45, counterMat);
+      const sideSeat = new THREE.Mesh(seatGeo, stoolMat);
+      sideSeat.position.set(3.95, -0.22, -1.45);
+      scene.add(sideSeat);
+      const sidePost = new THREE.Mesh(postGeo, stoolMat);
+      sidePost.position.set(3.95, -0.54, -1.45);
+      scene.add(sidePost);
+
+      // =========================================================================
+      // MESA OFICIAL DE SINUCA, TABELAS, CAÇAPAS E PÉS
+      // =========================================================================
+      const feltMat = new THREE.MeshStandardMaterial({ map: createFeltTex(), roughness: 0.85, metalness: 0.0 });
+      const feltBed = new THREE.Mesh(new THREE.BoxGeometry(TABLE_L, 0.018, TABLE_W), feltMat);
+      feltBed.position.set(0, -0.009, 0);
+      feltBed.receiveShadow = true;
+      scene.add(feltBed);
+
+      const baulkLine = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.005, TABLE_W - 0.04),
+        new THREE.MeshBasicMaterial({ color: '#d1fae5', transparent: true, opacity: 0.35 })
+      );
+      baulkLine.rotation.x = -Math.PI / 2;
+      baulkLine.position.set(-HALF_L * 0.52, 0.001, 0);
+      scene.add(baulkLine);
+
+      const woodMat = new THREE.MeshStandardMaterial({ map: createWoodTex(), roughness: 0.36, metalness: 0.15 });
+      const cushionMat = new THREE.MeshStandardMaterial({ color: '#0a6342', roughness: 0.85 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.25, metalness: 0.85 });
+      const metalMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.22, metalness: 0.88 });
+      const pocketLeatherMat = new THREE.MeshStandardMaterial({ color: '#18100c', roughness: 0.65 });
+      const diamondMat = new THREE.MeshBasicMaterial({ color: '#fef3c7' });
+      const railH = 0.072;
+      const railT = 0.13;
+
+      function addBox(w, h, d, x, y, z, mat) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+
+      const segL = HALF_L - POCKET_R * 1.15;
+      addBox(segL, railH, railT, -HALF_L / 2 - POCKET_R * 0.12, railH / 2, -HALF_W - railT / 2, woodMat);
+      addBox(segL, railH, railT, HALF_L / 2 + POCKET_R * 0.12, railH / 2, -HALF_W - railT / 2, woodMat);
+      addBox(segL, railH, railT, -HALF_L / 2 - POCKET_R * 0.12, railH / 2, HALF_W + railT / 2, woodMat);
+      addBox(segL, railH, railT, HALF_L / 2 + POCKET_R * 0.12, railH / 2, HALF_W + railT / 2, woodMat);
+
+      const sideL = TABLE_W - POCKET_R * 1.9;
+      addBox(railT, railH, sideL, -HALF_L - railT / 2, railH / 2, 0, woodMat);
+      addBox(railT, railH, sideL, HALF_L + railT / 2, railH / 2, 0, woodMat);
+
+      addBox(segL, 0.006, 0.006, -HALF_L / 2 - POCKET_R * 0.12, railH + 0.002, -HALF_W, trimMat);
+      addBox(segL, 0.006, 0.006, HALF_L / 2 + POCKET_R * 0.12, railH + 0.002, -HALF_W, trimMat);
+      addBox(segL, 0.006, 0.006, -HALF_L / 2 - POCKET_R * 0.12, railH + 0.002, HALF_W, trimMat);
+      addBox(segL, 0.006, 0.006, HALF_L / 2 + POCKET_R * 0.12, railH + 0.002, HALF_W, trimMat);
+      addBox(0.006, 0.006, sideL, -HALF_L, railH + 0.002, 0, trimMat);
+      addBox(0.006, 0.006, sideL, HALF_L, railH + 0.002, 0, trimMat);
+
+      addBox(segL - 0.02, railH * 0.66, 0.022, -HALF_L / 2 - POCKET_R * 0.12, railH * 0.33, -HALF_W + 0.011, cushionMat);
+      addBox(segL - 0.02, railH * 0.66, 0.022, HALF_L / 2 + POCKET_R * 0.12, railH * 0.33, -HALF_W + 0.011, cushionMat);
+      addBox(segL - 0.02, railH * 0.66, 0.022, -HALF_L / 2 - POCKET_R * 0.12, railH * 0.33, HALF_W - 0.011, cushionMat);
+      addBox(segL - 0.02, railH * 0.66, 0.022, HALF_L / 2 + POCKET_R * 0.12, railH * 0.33, HALF_W - 0.011, cushionMat);
+      addBox(0.022, railH * 0.66, sideL - 0.02, -HALF_L + 0.011, railH * 0.33, 0, cushionMat);
+      addBox(0.022, railH * 0.66, sideL - 0.02, HALF_L - 0.011, railH * 0.33, 0, cushionMat);
+
+      const dGeo = new THREE.BoxGeometry(0.016, 0.004, 0.016);
+      [-0.95, -0.63, -0.32, 0.32, 0.63, 0.95].forEach(dx => {
+        [-HALF_W - railT * 0.5, HALF_W + railT * 0.5].forEach(dz => {
+          const dm = new THREE.Mesh(dGeo, diamondMat);
+          dm.position.set(dx, railH + 0.002, dz);
+          dm.rotation.y = Math.PI / 4;
+          scene.add(dm);
+        });
+      });
+
+      addBox(TABLE_L + railT * 1.4, 0.18, TABLE_W + railT * 1.4, 0, -0.108, 0, woodMat);
+      addBox(TABLE_L + railT * 1.44, 0.01, TABLE_W + railT * 1.44, 0, -0.022, 0, trimMat);
+
+      const legGeo = new THREE.CylinderGeometry(0.068, 0.048, 0.72, 18);
+      const footGeo = new THREE.CylinderGeometry(0.052, 0.055, 0.04, 18);
+      [[-1.08, -0.52], [1.08, -0.52], [-1.08, 0.52], [1.08, 0.52]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(legGeo, woodMat);
+        leg.position.set(lx, -0.46, lz);
+        leg.castShadow = true;
+        scene.add(leg);
+        const foot = new THREE.Mesh(footGeo, metalMat);
+        foot.position.set(lx, -0.80, lz);
+        scene.add(foot);
+      });
+
+      const holeMat = new THREE.MeshBasicMaterial({ color: '#020305' });
+      const rimGeo = new THREE.TorusGeometry(POCKET_R, 0.013, 12, 28);
+      const holeGeo = new THREE.CylinderGeometry(POCKET_R, POCKET_R * 0.82, 0.14, 24);
+      const backGuardGeo = new THREE.CylinderGeometry(POCKET_R * 1.05, POCKET_R * 1.05, 0.042, 20, 1, true, -Math.PI * 0.45, Math.PI * 0.9);
+      POCKETS.forEach(p => {
+        const hole = new THREE.Mesh(holeGeo, holeMat);
+        hole.position.set(p.x, -0.065, p.z);
+        scene.add(hole);
+
+        const rim = new THREE.Mesh(rimGeo, metalMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(p.x, 0.014, p.z);
+        scene.add(rim);
+
+        const guard = new THREE.Mesh(backGuardGeo, pocketLeatherMat);
+        guard.material.side = THREE.DoubleSide;
+        guard.position.set(p.x, 0.025, p.z);
+        guard.rotation.y = Math.atan2(p.x, p.z);
+        scene.add(guard);
+      });
+
+      // =========================================================================
+      // TACO, ANEL DE SELEÇÃO E GUIAS DE MIRA
+      // =========================================================================
+      const cueGroup = new THREE.Group();
+      const cueShaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.007, 0.014, 1.35, 16),
+        new THREE.MeshStandardMaterial({ color: '#d8b48a', roughness: 0.35 })
+      );
+      cueShaft.rotation.z = Math.PI / 2;
+      cueShaft.position.x = -0.72;
+      const cueButt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.019, 0.45, 16),
+        new THREE.MeshStandardMaterial({ color: '#171f2b', roughness: 0.3 })
+      );
+      cueButt.rotation.z = Math.PI / 2;
+      cueButt.position.x = -1.6;
+      const cueTip = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0068, 0.007, 0.022, 12),
+        new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.8 })
+      );
+      cueTip.rotation.z = Math.PI / 2;
+      cueTip.position.x = -0.04;
+      const cueHitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9, 0.14, 0.14),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      cueHitBox.position.set(-0.92, 0, 0);
+      cueGroup.add(cueShaft, cueButt, cueTip, cueHitBox);
+      scene.add(cueGroup);
+
+      const selectionRing = new THREE.Mesh(
+        new THREE.RingGeometry(BALL_R * 1.18, BALL_R * 1.48, 32),
+        new THREE.MeshBasicMaterial({ color: '#f6c453', side: THREE.DoubleSide })
+      );
+      selectionRing.rotation.x = -Math.PI / 2;
+      selectionRing.visible = false;
+      scene.add(selectionRing);
+
+      const aimLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: '#00e5a3' })
+      );
+      const targetDirLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: '#22c55e' })
+      );
+      const cueDeflectLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: '#facc15' })
+      );
+      const ghostBall = new THREE.Mesh(
+        new THREE.SphereGeometry(BALL_R, 16, 16),
+        new THREE.MeshBasicMaterial({ color: '#00e5a3', wireframe: true, transparent: true, opacity: 0.6 })
+      );
+      scene.add(aimLine, targetDirLine, cueDeflectLine, ghostBall);
+
+      // =========================================================================
+      // BOLAS E ORGANIZAÇÃO DO TRIÂNGULO
+      // =========================================================================
+      const ballGeo = new THREE.SphereGeometry(BALL_R, 28, 28);
+      const balls = [];
+
+      function createBalls() {
+        balls.forEach(b => scene.remove(b.mesh));
+        balls.length = 0;
+        for (let i = 0; i <= 15; i++) {
+          const mat = new THREE.MeshStandardMaterial({ map: createBallTex(i), roughness: 0.12, metalness: 0.08 });
+          const mesh = new THREE.Mesh(ballGeo, mat);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          scene.add(mesh);
+          balls.push({
+            id: i,
+            x: 0,
+            y: BALL_R,
+            z: 0,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            wy: 0,
+            followDraw: 0,
+            airborne: false,
+            pocketed: false,
+            mesh
+          });
+        }
+      }
+
+      function rackBalls() {
+        const cue = balls[0];
+        cue.x = -HALF_L * 0.54;
+        cue.y = BALL_R;
+        cue.z = 0;
+        cue.vx = cue.vy = cue.vz = cue.wy = cue.followDraw = 0;
+        cue.airborne = false;
+        cue.pocketed = false;
+        cue.mesh.visible = true;
+
+        const order = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15];
+        const startX = HALF_L * 0.42;
+        const dx = BALL_R * Math.sqrt(3) * 1.015;
+        const dz = BALL_R * 2.02;
+        let idx = 0;
+        for (let row = 0; row < 5; row++) {
+          for (let col = 0; col <= row; col++) {
+            const b = balls[order[idx++]];
+            b.x = startX + row * dx;
+            b.y = BALL_R;
+            b.z = (col - row / 2) * dz;
+            b.vx = b.vy = b.vz = b.wy = b.followDraw = 0;
+            b.airborne = false;
+            b.pocketed = false;
+            b.mesh.visible = true;
+          }
+        }
+        syncBallMeshes();
+      }
+
+      function syncBallMeshes() {
+        for (let i = 0; i < balls.length; i++) {
+          const b = balls[i];
+          b.mesh.visible = !b.pocketed;
+          b.mesh.position.set(b.x, b.y, b.z);
+        }
+      }
+
+      function getBallType(id) {
+        if (id === 0) return 'cue';
+        if (id === 8) return 'eight';
+        return id <= 7 ? 'solid' : 'stripe';
+      }
+
+      function remainingBallsFor(group) {
+        return group ? balls.filter(b => !b.pocketed && getBallType(b.id) === group).length : 7;
+      }
+
+      // =========================================================================
+      // MOTOR DE FÍSICA, COLISÕES, EFEITO, PULO E ESPIRRO
+      // =========================================================================
+      function physicsStep(dt) {
+        let anyMoving = false;
+        const mu = 0.41;
+        const gravity = 9.8;
+        const curveFactor = 0.56;
+        const followDrawAccel = 2.15;
+
+        for (let i = 0; i < balls.length; i++) {
+          const b = balls[i];
+          if (b.pocketed) continue;
+
+          b.x += b.vx * dt;
+          b.z += b.vz * dt;
+
+          if (b.airborne || b.y > BALL_R + 0.0005 || Math.abs(b.vy) > 0.01) {
+            b.y += b.vy * dt;
+            b.vy -= gravity * dt;
+            if (b.y <= BALL_R) {
+              b.y = BALL_R;
+              if (Math.abs(b.vy) > 0.55) {
+                b.vy = -b.vy * 0.42;
+                AudioFX.ballHit(Math.min(1, Math.abs(b.vy) / 3.2));
+              } else {
+                b.vy = 0;
+                b.airborne = false;
+              }
+            }
+            anyMoving = true;
+          } else {
+            b.y = BALL_R;
+            b.vy = 0;
+          }
+
+          const speed = Math.hypot(b.vx, b.vz);
+          if (speed > 0.001) {
+            const axis = new THREE.Vector3(b.vz, 0, -b.vx).normalize();
+            b.mesh.rotateOnWorldAxis(axis, (speed * dt * 1.18) / BALL_R);
+          }
+
+          if (!b.airborne && speed > 0.05 && Math.abs(b.wy) > 0.008) {
+            const dirX = b.vx / speed;
+            const dirZ = b.vz / speed;
+            const perpX = -dirZ;
+            const perpZ = dirX;
+            const curveAccel = b.wy * curveFactor * Math.min(1.15, 0.35 + speed / 2.0);
+            b.vx += perpX * curveAccel * dt;
+            b.vz += perpZ * curveAccel * dt;
+            b.wy *= Math.max(0, 1 - 0.52 * dt);
+          } else if (!b.airborne) {
+            b.wy = 0;
+          }
+
+          if (b.id === 0 && !b.airborne && Math.abs(b.followDraw) > 0.02) {
+            const curSpeed = Math.hypot(b.vx, b.vz);
+            if (curSpeed > 0.04) {
+              const dx = b.vx / curSpeed;
+              const dz = b.vz / curSpeed;
+              const stepPush = b.followDraw * followDrawAccel * dt;
+              b.vx += dx * stepPush;
+              b.vz += dz * stepPush;
+              const nextSpeed = Math.hypot(b.vx, b.vz);
+              if (nextSpeed > MAX_SHOT_SPEED) {
+                b.vx = (b.vx / nextSpeed) * MAX_SHOT_SPEED;
+                b.vz = (b.vz / nextSpeed) * MAX_SHOT_SPEED;
+              }
+            }
+            b.followDraw *= Math.max(0, 1 - 3.1 * dt);
+          }
+
+          if (speed > 0) {
+            const decel = (b.airborne ? mu * 0.22 : mu) * dt;
+            if (speed <= decel) {
+              b.vx = 0;
+              b.vz = 0;
+            } else {
+              const s = (speed - decel) / speed;
+              b.vx *= s;
+              b.vz *= s;
+            }
+          }
+
+          if (!b.airborne || b.y < BALL_R + 0.014) {
+            for (let p = 0; p < POCKETS.length; p++) {
+              const pk = POCKETS[p];
+              if (Math.hypot(b.x - pk.x, b.z - pk.z) < POCKET_R * 0.96) {
+                b.pocketed = true;
+                b.vx = b.vy = b.vz = b.wy = b.followDraw = 0;
+                b.airborne = false;
+                b.mesh.visible = false;
+                if (state.selectedBallId === b.id) state.selectedBallId = null;
+                AudioFX.pocket();
+                if (state.shotInfo) state.shotInfo.pocketed.push(b.id);
+                break;
+              }
+            }
+          }
+          if (b.pocketed) continue;
+
+          if (b.x - BALL_R < -HALF_L) {
+            b.x = -HALF_L + BALL_R;
+            b.vx = Math.abs(b.vx) * 0.84;
+            b.vz += b.wy * 0.36;
+            b.wy *= 0.68;
+            AudioFX.ballHit(Math.min(1, Math.abs(b.vx) / 3.5));
+          } else if (b.x + BALL_R > HALF_L) {
+            b.x = HALF_L - BALL_R;
+            b.vx = -Math.abs(b.vx) * 0.84;
+            b.vz -= b.wy * 0.36;
+            b.wy *= 0.68;
+            AudioFX.ballHit(Math.min(1, Math.abs(b.vx) / 3.5));
+          }
+          if (b.z - BALL_R < -HALF_W) {
+            b.z = -HALF_W + BALL_R;
+            b.vz = Math.abs(b.vz) * 0.84;
+            b.vx -= b.wy * 0.36;
+            b.wy *= 0.68;
+            AudioFX.ballHit(Math.min(1, Math.abs(b.vz) / 3.5));
+          } else if (b.z + BALL_R > HALF_W) {
+            b.z = HALF_W - BALL_R;
+            b.vz = -Math.abs(b.vz) * 0.84;
+            b.vx += b.wy * 0.36;
+            b.wy *= 0.68;
+            AudioFX.ballHit(Math.min(1, Math.abs(b.vz) / 3.5));
+          }
+
+          if (Math.hypot(b.vx, b.vz) > 0.008 || Math.abs(b.wy) > 0.04 || b.airborne) {
+            anyMoving = true;
+          } else {
+            b.vx = b.vy = b.vz = b.wy = b.followDraw = 0;
+          }
+        }
+
+        const minDist = BALL_R * 2;
+        for (let i = 0; i < balls.length; i++) {
+          const a = balls[i];
+          if (a.pocketed) continue;
+          for (let j = i + 1; j < balls.length; j++) {
+            const b = balls[j];
+            if (b.pocketed) continue;
+            if (Math.abs(a.y - b.y) > BALL_R * 1.45) continue;
+            const dx = b.x - a.x;
+            const dz = b.z - a.z;
+            const distSq = dx * dx + dz * dz;
+            if (distSq > 0 && distSq < minDist * minDist) {
+              const dist = Math.sqrt(distSq);
+              const nx = dx / dist;
+              const nz = dz / dist;
+              const overlap = (minDist - dist) * 0.5;
+              a.x -= nx * overlap;
+              a.z -= nz * overlap;
+              b.x += nx * overlap;
+              b.z += nz * overlap;
+
+              if (state.shotInfo && state.shotInfo.firstHit === null) {
+                if (a.id === 0) state.shotInfo.firstHit = b.id;
+                else if (b.id === 0) state.shotInfo.firstHit = a.id;
+              }
+
+              const rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+              if (rel > 0) {
+                const imp = rel * 0.97;
+                a.vx -= imp * nx;
+                a.vz -= imp * nz;
+                b.vx += imp * nx;
+                b.vz += imp * nz;
+
+                if (a.id === 0 && state.shotInfo && !state.shotInfo.spinApplied) {
+                  a.followDraw = state.shotInfo.spinY * 1.75;
+                  a.wy += state.shotInfo.spinX * 0.9;
+                  state.shotInfo.spinApplied = true;
+                } else if (b.id === 0 && state.shotInfo && !state.shotInfo.spinApplied) {
+                  b.followDraw = state.shotInfo.spinY * 1.75;
+                  b.wy += state.shotInfo.spinX * 0.9;
+                  state.shotInfo.spinApplied = true;
+                }
+                AudioFX.ballHit(Math.min(1, rel / 3.0));
+              }
+              anyMoving = true;
+            }
+          }
+        }
+        return anyMoving;
+      }
+
+      function computeMiscue(spinX, spinY) {
+        if (state.preventMiscue) return 0;
+        const r = Math.hypot(spinX, spinY);
+        return r > MISCUE_RADIUS_THRESHOLD ? Math.min(0.45, (r - MISCUE_RADIUS_THRESHOLD) * 0.75) : 0;
+      }
+
+      function isCrazyMode() {
+        return state.mode === 'crazy';
+      }
+
+      function shoot(angle, power, spinX, spinY) {
+        if (state.moving || state.gameOver || state.paused) return;
+        const cue = balls[0];
+        if (cue.pocketed) return;
+        AudioFX.init();
+        AudioFX.cueStrike(power);
+
+        let finalAngle = angle;
+        if (isCrazyMode()) {
+          finalAngle += (state.crazyFlip ? Math.PI * 0.65 : 0.42) * (Math.random() < 0.5 ? -1 : 1);
+        }
+
+        const miscue = computeMiscue(spinX, spinY);
+        if (miscue > 0) {
+          finalAngle += (spinX >= 0 ? 1 : -1) * miscue;
+          showToast('Taco espirrou!');
+        }
+
+        const effectivePower = Math.max(0.08, Math.min(1, power));
+        const speed = Math.max(0.55, effectivePower * MAX_SHOT_SPEED);
+        cue.vx = Math.cos(finalAngle) * speed;
+        cue.vz = Math.sin(finalAngle) * speed;
+        cue.wy = spinX * 5.2 * (0.4 + effectivePower * 0.65);
+        cue.followDraw = 0;
+
+        // Pulo realista: ponto vermelho para baixo (spinY < -JUMP_SPIN_THRESHOLD)
+        if (spinY < -JUMP_SPIN_THRESHOLD) {
+          const jumpRatio = Math.min(1, (Math.abs(spinY) - JUMP_SPIN_THRESHOLD) / (1.15 - JUMP_SPIN_THRESHOLD));
+          const powerCurve = Math.pow(effectivePower, 1.35);
+          cue.vy = 0.42 + powerCurve * (1.82 + jumpRatio * 0.75);
+          cue.airborne = true;
+          cue.followDraw = 0;
+          showToast(effectivePower < 0.35 ? 'Pulo curto (por baixo)' : 'Pulo com força (por baixo)');
+        } else {
+          cue.vy = 0;
+          cue.airborne = false;
+        }
+
+        // spinY > 0 = follow (efeito pra frente); spinY < 0 = draw (efeito pra trás)
+        state.shotInfo = {
+          firstHit: null,
+          pocketed: [],
+          spinX: spinX * effectivePower,
+          spinY: spinY * effectivePower * 1.65,
+          spinApplied: false
+        };
+        state.moving = true;
+        state.timerActive = false;
+        state.ballInHand = false;
+        state.pullBack = 0;
+        state.power = 0;
+        updatePowerUI();
+        updateBIHBadge();
+      }
+
+      // =========================================================================
+      // REGRAS DE TURNO, PONTUAÇÃO, IA E TEMPORIZADOR
+      // =========================================================================
+      function resetTurnTimer() {
+        if (state.mode === 'custom') {
+          state.timerActive = false;
+          state.crazyAngleOffset = 0;
+          state.crazyFlip = false;
+          return;
+        }
+        state.turnTimeLeft = TURN_TIME;
+        state.timerActive = !state.gameOver && state.inGame;
+        if (isCrazyMode()) {
+          state.crazyAngleOffset = (Math.random() - 0.5) * 0.85;
+          state.crazyFlip = Math.random() < 0.35;
+        } else {
+          state.crazyAngleOffset = 0;
+          state.crazyFlip = false;
+        }
+        updateTimerUI();
+      }
+
+      function updateTimerUI() {
+        const el = document.getElementById('hud-timer');
+        if (state.mode === 'custom') {
+          el.classList.add('hidden');
+          return;
+        }
+        el.classList.remove('hidden');
+        const secs = Math.max(0, Math.ceil(state.turnTimeLeft));
+        el.textContent = `${secs}s`;
+        el.classList.toggle('warn', secs <= 10 && secs > 5);
+        el.classList.toggle('danger', secs <= 5);
+      }
+
+      function updateBIHBadge() {
+        const badge = document.getElementById('bih-badge');
+        if (state.mode === 'custom') {
+          const selText = state.selectedBallId !== null ? ` • Foco: Bola ${state.selectedBallId}` : ' • Foco: Branca';
+          badge.textContent = state.freeBallMode
+            ? `Modo livre: clique/arraste uma bola${selText}`
+            : `Modo personalizado${selText}`;
+          badge.classList.toggle('show', !state.moving);
+          return;
+        }
+        badge.textContent = 'Bola na mão — arraste a branca';
+        badge.classList.toggle('show', state.ballInHand && !state.moving && !state.gameOver);
+      }
+
+      function settleCoins(winner) {
+        if (state.mode === 'custom') return 0;
+        const loser = winner === 1 ? 2 : 1;
+        const amt = Math.min(state.bet, state.coins[loser]);
+        state.coins[winner] += amt;
+        state.coins[loser] = Math.max(0, state.coins[loser] - amt);
+        updateCoinsUI();
+        return amt;
+      }
+
+      function endGame(winner, reason) {
+        state.gameOver = true;
+        state.moving = false;
+        state.timerActive = false;
+        const wonAmount = settleCoins(winner);
+        const extra = wonAmount > 0 ? ` (+${wonAmount} moedas para J${winner})` : '';
+        document.getElementById('win-title').textContent = `Jogador ${winner} venceu!`;
+        document.getElementById('win-reason').textContent = `${reason}${extra}`;
+        document.getElementById('win-screen').classList.remove('hidden');
+      }
+
+      function evaluateTurn() {
+        const info = state.shotInfo || { firstHit: null, pocketed: [] };
+        state.shotInfo = null;
+
+        if (state.mode === 'custom') {
+          if (info.pocketed.includes(0)) {
+            const cue = balls[0];
+            cue.pocketed = false;
+            cue.x = -HALF_L * 0.54;
+            cue.y = BALL_R;
+            cue.z = 0;
+            cue.vx = cue.vy = cue.vz = cue.wy = cue.followDraw = 0;
+            cue.airborne = false;
+            cue.mesh.visible = true;
+          }
+          updateBIHBadge();
+          return;
+        }
+
+        const p = state.currentPlayer;
+        const other = p === 1 ? 2 : 1;
+        const pGroup = state.groups[p];
+        const cuePocketed = info.pocketed.includes(0);
+        const eightPocketed = info.pocketed.includes(8);
+        const otherPocketed = info.pocketed.filter(id => id !== 0 && id !== 8);
+
+        if (eightPocketed) {
+          const canWin = !state.openTable && pGroup && remainingBallsFor(pGroup) === 0 && !cuePocketed && !state.breakShot;
+          endGame(canWin ? p : other, canWin ? `Jogador ${p} encaçapou a 8!` : 'Bola 8 encaçapada antes da hora ou com falta!');
+          return;
+        }
+
+        let foul = false;
+        let foulMsg = '';
+        if (cuePocketed) {
+          foul = true;
+          foulMsg = 'Falta! Branca na caçapa.';
+          const cue = balls[0];
+          cue.pocketed = false;
+          cue.x = -HALF_L * 0.54;
+          cue.y = BALL_R;
+          cue.z = 0;
+          cue.vx = cue.vy = cue.vz = cue.wy = cue.followDraw = 0;
+          cue.airborne = false;
+          cue.mesh.visible = true;
+        } else if (info.firstHit === null) {
+          foul = true;
+          foulMsg = 'Falta! Não tocou em nenhuma bola.';
+        } else if (!state.openTable && pGroup) {
+          const hitType = getBallType(info.firstHit);
+          const needEight = remainingBallsFor(pGroup) === 0;
+          if (needEight && hitType !== 'eight') {
+            foul = true;
+            foulMsg = 'Falta! Acerte a bola 8.';
+          } else if (!needEight && hitType !== pGroup) {
+            foul = true;
+            foulMsg = 'Falta! Bola adversária primeiro.';
+          }
+        }
+
+        let scoredOwn = false;
+        if (state.openTable && otherPocketed.length > 0 && !state.breakShot && !foul) {
+          const firstType = getBallType(otherPocketed[0]);
+          state.groups[p] = firstType;
+          state.groups[other] = firstType === 'solid' ? 'stripe' : 'solid';
+          state.openTable = false;
+          scoredOwn = true;
+        } else if (!state.openTable && pGroup) {
+          scoredOwn = otherPocketed.some(id => getBallType(id) === pGroup);
+        } else if (state.breakShot && otherPocketed.length > 0 && !foul) {
+          scoredOwn = true;
+        }
+
+        state.breakShot = false;
+        if (foul) {
+          state.currentPlayer = other;
+          state.ballInHand = true;
+          showToast(foulMsg + ' Bola na mão.');
+        } else if (!scoredOwn) {
+          state.currentPlayer = other;
+        } else {
+          showToast('Continua jogando!');
+        }
+
+        updateHUD();
+        updateBIHBadge();
+        resetTurnTimer();
+        if (state.mode === 'ai' && state.currentPlayer !== state.humanSide && !state.gameOver) {
+          runAI();
+        }
+      }
+
+      function runAI() {
+        if (state.aiThinking || state.gameOver || state.mode === 'custom') return;
+        state.aiThinking = true;
+        const aiSide = state.currentPlayer;
+        setTimeout(() => {
+          state.aiThinking = false;
+          if (state.gameOver || state.paused || state.currentPlayer !== aiSide || state.moving) return;
+          const cue = balls[0];
+          const myGroup = state.groups[aiSide];
+          let targets = balls.filter(b => !b.pocketed && b.id !== 0);
+          if (!state.openTable && myGroup) {
+            targets = remainingBallsFor(myGroup) === 0 ? targets.filter(b => b.id === 8) : targets.filter(b => getBallType(b.id) === myGroup);
+          } else {
+            targets = targets.filter(b => b.id !== 8);
+          }
+          if (targets.length === 0) {
+            targets = balls.filter(b => !b.pocketed && b.id !== 0);
+          }
+
+          let bestAngle = 0;
+          let bestScore = Infinity;
+          for (const t of targets) {
+            for (const pk of POCKETS) {
+              const distTP = Math.hypot(pk.x - t.x, pk.z - t.z);
+              const aimX = t.x - ((pk.x - t.x) / distTP) * BALL_R * 2;
+              const aimZ = t.z - ((pk.z - t.z) / distTP) * BALL_R * 2;
+              const score = distTP + Math.hypot(aimX - cue.x, aimZ - cue.z) * 0.7;
+              if (score < bestScore) {
+                bestScore = score;
+                bestAngle = Math.atan2(aimZ - cue.z, aimX - cue.x);
+              }
+            }
+          }
+          const spread = state.difficulty === 'easy' ? 0.14 : state.difficulty === 'medium' ? 0.05 : 0.014;
+          state.aimAngle = bestAngle + (Math.random() - 0.5) * spread;
+          shoot(state.aimAngle, 0.62 + Math.random() * 0.25, 0, 0);
+        }, 850);
+      }
+
+      // =========================================================================
+      // VISUAIS DE MIRA, SELEÇÃO E CÂMERAS (3D, TACO, TOPO E FOCO NO CRIAR)
+      // =========================================================================
+      function isHumanTurn() {
+        if (!state.inGame || state.moving || state.gameOver || state.paused) return false;
+        if (state.mode === 'custom') return true;
+        if (state.mode === 'ai') return state.currentPlayer === state.humanSide;
+        return true;
+      }
+
+      function getAvailableCameras() {
+        return state.mode === 'custom' ? ['3d', 'cue', 'top', 'focus'] : ['3d', 'cue', 'top'];
+      }
+
+      function getCameraLabel(mode) {
+        const labels = { '3d': '3D', cue: 'Taco', top: 'Topo', focus: 'Foco' };
+        return labels[mode] || '3D';
+      }
+
+      function ensureValidCameraForMode() {
+        const avail = getAvailableCameras();
+        if (!avail.includes(state.cameraMode)) {
+          state.cameraMode = '3d';
+        }
+        document.getElementById('cam-label').textContent = getCameraLabel(state.cameraMode);
+      }
+
+      function getFocusedBall() {
+        if (state.mode === 'custom' && state.selectedBallId !== null) {
+          const sel = balls.find(b => b.id === state.selectedBallId && !b.pocketed);
+          if (sel) return sel;
+        }
+        return balls[0];
+      }
+
+      function updateAimVisuals() {
+        const cue = balls[0];
+        const canAim = isHumanTurn() && !cue.pocketed && !state.freeBallMode;
+        cueGroup.visible = canAim;
+        aimLine.visible = canAim && state.aimAssistEnabled;
+        ghostBall.visible = false;
+        targetDirLine.visible = false;
+        cueDeflectLine.visible = false;
+
+        if (state.mode === 'custom' && state.selectedBallId !== null) {
+          const sel = balls.find(b => b.id === state.selectedBallId && !b.pocketed);
+          if (sel) {
+            selectionRing.visible = true;
+            selectionRing.position.set(sel.x, 0.002, sel.z);
+          } else {
+            selectionRing.visible = false;
+          }
+        } else {
+          selectionRing.visible = false;
+        }
+
+        if (!canAim) return;
+
+        const displayAngle = state.aimAngle + (isCrazyMode() ? state.crazyAngleOffset : 0);
+        const dirX = Math.cos(displayAngle);
+        const dirZ = Math.sin(displayAngle);
+        const rightX = -dirZ;
+        const rightZ = dirX;
+
+        const backAmt = state.pullCueEnabled ? state.pullBack : state.power;
+        const offSide = Math.max(-1.35, Math.min(1.35, state.spinX)) * BALL_R * 0.72;
+        const offVert = Math.max(-1.15, Math.min(0.95, state.spinY)) * BALL_R * 0.72;
+        const pull = 0.03 + backAmt * 0.34;
+
+        const cueX = cue.x - dirX * pull + rightX * offSide;
+        const cueZ = cue.z - dirZ * pull + rightZ * offSide;
+
+        const outsideTable = Math.abs(cueX) > HALF_L || Math.abs(cueZ) > HALF_W;
+        const baseCueY = cue.y + offVert;
+        const cueY = outsideTable ? Math.max(baseCueY, railH + 0.026) : baseCueY;
+
+        cueGroup.position.set(cueX, cueY, cueZ);
+        cueGroup.rotation.set(0, -displayAngle, outsideTable ? -0.14 : -0.04);
+
+        if (!state.aimAssistEnabled) return;
+
+        let bestT = 2.6;
+        let hitTarget = null;
+        for (let i = 1; i < balls.length; i++) {
+          const b = balls[i];
+          if (b.pocketed) continue;
+          const fx = b.x - cue.x;
+          const fz = b.z - cue.z;
+          const proj = fx * dirX + fz * dirZ;
+          if (proj <= 0) continue;
+          const perpSq = (fx * fx + fz * fz) - proj * proj;
+          const rSum = BALL_R * 2;
+          if (perpSq < rSum * rSum) {
+            const t = proj - Math.sqrt(rSum * rSum - perpSq);
+            if (t > 0 && t < bestT) {
+              bestT = t;
+              hitTarget = b;
+            }
+          }
+        }
+
+        const gx = cue.x + dirX * bestT;
+        const gz = cue.z + dirZ * bestT;
+        const aPos = aimLine.geometry.attributes.position.array;
+        aPos[0] = cue.x; aPos[1] = cue.y; aPos[2] = cue.z;
+        aPos[3] = gx; aPos[4] = cue.y; aPos[5] = gz;
+        aimLine.geometry.attributes.position.needsUpdate = true;
+
+        if (hitTarget) {
+          ghostBall.visible = true;
+          ghostBall.position.set(gx, cue.y, gz);
+
+          const tdx = hitTarget.x - gx;
+          const tdz = hitTarget.z - gz;
+          const tLen = Math.hypot(tdx, tdz) || 1;
+          const nx = tdx / tLen;
+          const nz = tdz / tLen;
+          const tPos = targetDirLine.geometry.attributes.position.array;
+          tPos[0] = hitTarget.x; tPos[1] = BALL_R; tPos[2] = hitTarget.z;
+          tPos[3] = hitTarget.x + nx * 0.48; tPos[4] = BALL_R; tPos[5] = hitTarget.z + nz * 0.48;
+          targetDirLine.geometry.attributes.position.needsUpdate = true;
+          targetDirLine.visible = true;
+
+          const dot = dirX * nx + dirZ * nz;
+          let cx = dirX - dot * nx;
+          let cz = dirZ - dot * nz;
+          const cLen = Math.hypot(cx, cz) || 1;
+          cx /= cLen;
+          cz /= cLen;
+          const cPos = cueDeflectLine.geometry.attributes.position.array;
+          cPos[0] = gx; cPos[1] = cue.y; cPos[2] = gz;
+          cPos[3] = gx + cx * 0.36; cPos[4] = cue.y; cPos[5] = gz + cz * 0.36;
+          cueDeflectLine.geometry.attributes.position.needsUpdate = true;
+          cueDeflectLine.visible = true;
+        }
+      }
+
+      function updateCamera() {
+        const isTop = state.cameraMode === 'top';
+        ceilingGroup.visible = !isTop;
+        lampGroup.visible = !isTop;
+
+        const cue = balls[0];
+        if (state.cameraMode === 'focus' && state.mode === 'custom') {
+          const targetBall = getFocusedBall();
+          if (targetBall) {
+            camera.position.lerp(new THREE.Vector3(targetBall.x, targetBall.y + 0.72, targetBall.z + 0.68), 0.14);
+            camera.lookAt(targetBall.x, targetBall.y, targetBall.z);
+            return;
+          }
+        }
+
+        if (isTop) {
+          camera.position.lerp(new THREE.Vector3(0, 3.05, 0.01), 0.12);
+          camera.lookAt(0, 0, 0);
+        } else if (state.cameraMode === 'cue' && cue && !cue.pocketed) {
+          const bx = cue.x - Math.cos(state.aimAngle) * 0.95;
+          const bz = cue.z - Math.sin(state.aimAngle) * 0.95;
+          camera.position.lerp(new THREE.Vector3(bx, 0.44, bz), 0.14);
+          camera.lookAt(cue.x + Math.cos(state.aimAngle) * 0.65, BALL_R, cue.z + Math.sin(state.aimAngle) * 0.65);
+        } else {
+          const radius = 2.45;
+          const cx = Math.sin(state.camYaw) * radius;
+          const cz = Math.cos(state.camYaw) * radius;
+          camera.position.lerp(new THREE.Vector3(cx, 1.52, cz), 0.1);
+          camera.lookAt(0, 0.02, 0);
+        }
+      }
+
+      // =========================================================================
+      // INTERFACE, CONTROLES DE TOQUE/ARRASTE E EVENTOS
+      // =========================================================================
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function updateCoinsUI() {
+        document.getElementById('menu-c1').textContent = state.coins[1];
+        document.getElementById('menu-c2').textContent = state.coins[2];
+        document.getElementById('p1-coins').textContent = `${state.coins[1]}m`;
+        document.getElementById('p2-coins').textContent = `${state.coins[2]}m`;
+        const maxBet = Math.max(1, Math.min(state.coins[1], state.coins[2]));
+        const input = document.getElementById('bet-amount');
+        input.max = maxBet;
+        if (Number(input.value) > maxBet) input.value = maxBet;
+      }
+
+      function updateHUD() {
+        const isCustom = state.mode === 'custom';
+        document.getElementById('p1-box').classList.toggle('active', true);
+        document.getElementById('p1-group').style.display = isCustom ? 'none' : '';
+        document.getElementById('p1-coins').style.display = isCustom ? 'none' : '';
+        document.getElementById('p2-box').classList.toggle('hidden', isCustom);
+        document.getElementById('p2-box').classList.toggle('active', !isCustom && state.currentPlayer === 2);
+        document.getElementById('p2-name').textContent = state.mode === 'ai' ? 'CPU' : 'J2';
+        const gLabel = g => g === 'solid' ? 'Lisas' : g === 'stripe' ? 'Listradas' : 'Aberta';
+        document.getElementById('p1-group').textContent = gLabel(state.groups[1]);
+        document.getElementById('p2-group').textContent = gLabel(state.groups[2]);
+
+        const posBtn = document.getElementById('btn-move-balls');
+        posBtn.style.display = isCustom ? 'inline-flex' : 'none';
+        posBtn.classList.toggle('active-tool', state.freeBallMode);
+
+        ensureValidCameraForMode();
+        updateTimerUI();
+        updateCoinsUI();
+      }
+
+      function updatePowerUI() {
+        document.getElementById('power-fill').style.height = `${Math.round(state.power * 100)}%`;
+        document.getElementById('power-pct').textContent = `${Math.round(state.power * 100)}%`;
+      }
+
+      function syncSettingsUI() {
+        document.getElementById('power-panel').classList.toggle('show', !state.pullCueEnabled);
+        const pullBtn = document.getElementById('btn-toggle-pull');
+        pullBtn.textContent = state.pullCueEnabled ? 'ON' : 'OFF';
+        pullBtn.classList.toggle('on', state.pullCueEnabled);
+
+        const aimBtn = document.getElementById('btn-toggle-aim');
+        aimBtn.textContent = state.aimAssistEnabled ? 'ON' : 'OFF';
+        aimBtn.classList.toggle('on', state.aimAssistEnabled);
+
+        const miscueBtn = document.getElementById('btn-toggle-miscue');
+        miscueBtn.classList.toggle('active-tool', state.preventMiscue);
+        miscueBtn.textContent = state.preventMiscue ? 'Seguro ON' : 'Sem espirro';
+        document.getElementById('spin-zone').classList.toggle('locked-safe', state.preventMiscue);
+      }
+
+      function startGame(mode) {
+        AudioFX.init();
+        const maxBet = Math.max(0, Math.min(state.coins[1], state.coins[2]));
+        const rawBet = Math.max(0, Math.floor(Number(document.getElementById('bet-amount').value) || 0));
+        state.bet = mode === 'custom' ? 0 : Math.min(rawBet, maxBet);
+        state.mode = mode;
+        state.paused = false;
+        state.gameOver = false;
+        state.inGame = true;
+        state.moving = false;
+        state.currentPlayer = 1;
+        state.groups = { 1: null, 2: null };
+        state.openTable = true;
+        state.breakShot = true;
+        state.ballInHand = false;
+        state.freeBallMode = mode === 'custom';
+        state.selectedBallId = null;
+        state.pullBack = 0;
+        state.power = 0;
+        state.spinX = state.spinY = 0;
+        state.aimAngle = 0;
+        updateSpinDotUI();
+        createBalls();
+        rackBalls();
+        updatePowerUI();
+        updateHUD();
+        updateBIHBadge();
+        syncSettingsUI();
+        resetTurnTimer();
+        document.getElementById('btn-menu-settings').classList.add('hidden');
+        document.getElementById('menu-screen').classList.add('hidden');
+        document.getElementById('pause-screen').classList.add('hidden');
+        document.getElementById('win-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+
+        if (state.mode === 'ai' && state.currentPlayer !== state.humanSide) {
+          runAI();
+        }
+      }
+
+      const raycaster = new THREE.Raycaster();
+      const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BALL_R);
+      const pointerNDC = new THREE.Vector2();
+      const hitPoint = new THREE.Vector3();
+
+      function getPointerTablePos(e) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        return raycaster.ray.intersectPlane(tablePlane, hitPoint) ? hitPoint.clone() : null;
+      }
+
+      let dragMode = null;
+      let draggedBall = null;
+      let lastPointerX = 0;
+
+      renderer.domElement.addEventListener('pointerdown', e => {
+        if (!isHumanTurn()) return;
+        AudioFX.init();
+        lastPointerX = e.clientX;
+
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const pos = raycaster.ray.intersectPlane(tablePlane, hitPoint);
+        const cueBall = balls[0];
+
+        if (state.mode === 'custom' && pos) {
+          let closest = null;
+          let bestD = BALL_R * 3.2;
+          for (const b of balls) {
+            if (b.pocketed) continue;
+            const d = Math.hypot(pos.x - b.x, pos.z - b.z);
+            if (d < bestD) {
+              bestD = d;
+              closest = b;
+            }
+          }
+          if (closest) {
+            state.selectedBallId = closest.id;
+            updateBIHBadge();
+            if (state.freeBallMode) {
+              draggedBall = closest;
+              draggedBall.vx = draggedBall.vy = draggedBall.vz = draggedBall.wy = draggedBall.followDraw = 0;
+              draggedBall.airborne = false;
+              draggedBall.y = BALL_R;
+              dragMode = 'any-ball';
+              return;
+            }
+          }
+        }
+
+        if (state.ballInHand && pos && Math.hypot(pos.x - cueBall.x, pos.z - cueBall.z) < BALL_R * 3.0) {
+          draggedBall = cueBall;
+          dragMode = 'ball';
+          return;
+        }
+
+        if (state.pullCueEnabled) {
+          const cueHits = raycaster.intersectObject(cueHitBox, false);
+          const nearCueLine = pos && (() => {
+            const dx = pos.x - cueBall.x;
+            const dz = pos.z - cueBall.z;
+            const dirX = Math.cos(state.aimAngle);
+            const dirZ = Math.sin(state.aimAngle);
+            const proj = dx * dirX + dz * dirZ;
+            const perp = Math.abs(dx * (-dirZ) + dz * dirX);
+            return proj < 0.08 && proj > -1.35 && perp < 0.14;
+          })();
+          if (cueHits.length > 0 || nearCueLine) {
+            dragMode = 'cue-pull';
+            return;
+          }
+        }
+
+        if (!state.pullCueEnabled) {
+          dragMode = 'cue-aim';
+          return;
+        }
+
+        dragMode = 'cam';
+      });
+
+      window.addEventListener('pointermove', e => {
+        if (!dragMode) return;
+
+        if ((dragMode === 'ball' || dragMode === 'any-ball') && draggedBall) {
+          const pos = getPointerTablePos(e);
+          if (pos) {
+            draggedBall.x = Math.max(-HALF_L + BALL_R * 1.1, Math.min(HALF_L - BALL_R * 1.1, pos.x));
+            draggedBall.z = Math.max(-HALF_W + BALL_R * 1.1, Math.min(HALF_W - BALL_R * 1.1, pos.z));
+            syncBallMeshes();
+          }
+          return;
+        }
+
+        if (dragMode === 'cam') {
+          const dx = e.clientX - lastPointerX;
+          lastPointerX = e.clientX;
+          if (state.cameraMode === '3d') state.camYaw -= dx * 0.008;
+          return;
+        }
+
+        if (dragMode === 'cue-aim') {
+          const pos = getPointerTablePos(e);
+          if (!pos) return;
+          const cueBall = balls[0];
+          state.aimAngle = Math.atan2(pos.z - cueBall.z, pos.x - cueBall.x);
+          return;
+        }
+
+        if (dragMode === 'cue-pull' && state.pullCueEnabled) {
+          const pos = getPointerTablePos(e);
+          if (!pos) return;
+          const cueBall = balls[0];
+          const vx = pos.x - cueBall.x;
+          const vz = pos.z - cueBall.z;
+          const dist = Math.hypot(vx, vz);
+          if (dist > 0.015) {
+            state.aimAngle = Math.atan2(-vz, -vx);
+            state.pullBack = Math.max(0, Math.min(1, (dist - 0.06) / 0.55));
+            state.power = state.pullBack;
+            updatePowerUI();
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (dragMode === 'cue-pull' && state.pullCueEnabled) {
+          if (state.power > 0.06) {
+            shoot(state.aimAngle, state.power, state.spinX, state.spinY);
+          } else {
+            state.pullBack = 0;
+            state.power = 0;
+            updatePowerUI();
+          }
+        }
+        dragMode = null;
+        draggedBall = null;
+      });
+
+      const powerTrack = document.getElementById('power-track');
+      let draggingPowerBar = false;
+      const setPowerFromBar = y => {
+        const rect = powerTrack.getBoundingClientRect();
+        state.power = 1 - Math.max(0, Math.min(1, (y - rect.top) / rect.height));
+        updatePowerUI();
+      };
+      powerTrack.addEventListener('pointerdown', e => {
+        if (!isHumanTurn() || state.pullCueEnabled) return;
+        e.stopPropagation();
+        draggingPowerBar = true;
+        powerTrack.setPointerCapture(e.pointerId);
+        setPowerFromBar(e.clientY);
+      });
+      powerTrack.addEventListener('pointermove', e => {
+        if (draggingPowerBar) setPowerFromBar(e.clientY);
+      });
+      powerTrack.addEventListener('pointerup', () => {
+        if (!draggingPowerBar) return;
+        draggingPowerBar = false;
+        if (state.power > 0.06) {
+          shoot(state.aimAngle, state.power, state.spinX, state.spinY);
+        } else {
+          state.power = 0;
+          updatePowerUI();
+        }
+      });
+
+      const scrollDial = document.getElementById('scroll-dial');
+      let draggingDial = false;
+      let dialLastX = 0;
+      scrollDial.addEventListener('pointerdown', e => {
+        if (!isHumanTurn()) return;
+        e.stopPropagation();
+        draggingDial = true;
+        dialLastX = e.clientX;
+        scrollDial.setPointerCapture(e.pointerId);
+      });
+      scrollDial.addEventListener('pointermove', e => {
+        if (!draggingDial) return;
+        const dx = e.clientX - dialLastX;
+        dialLastX = e.clientX;
+        state.aimAngle += dx * 0.0022;
+      });
+      scrollDial.addEventListener('pointerup', () => {
+        draggingDial = false;
+      });
+
+      const spinZone = document.getElementById('spin-zone');
+      const spinDot = document.getElementById('spin-dot');
+      const spinStatus = document.getElementById('spin-status');
+      let draggingSpin = false;
+
+      function updateSpinDotUI() {
+        const clampedX = Math.max(-1.25, Math.min(1.25, state.spinX));
+        const clampedY = Math.max(-1.15, Math.min(1.15, -state.spinY));
+        spinDot.style.left = `${(clampedX * 0.36 + 0.5) * 100}%`;
+        spinDot.style.top = `${(clampedY * 0.36 + 0.5) * 100}%`;
+
+        const r = Math.hypot(state.spinX, state.spinY);
+        if (!state.preventMiscue && r > MISCUE_RADIUS_THRESHOLD) {
+          spinStatus.textContent = 'Espirrar!';
+        } else if (state.spinY < -JUMP_SPIN_THRESHOLD) {
+          spinStatus.textContent = 'Pulo (baixo)';
+        } else if (state.spinY > 0.22 && Math.abs(state.spinX) < 0.35) {
+          spinStatus.textContent = 'Follow';
+        } else if (state.spinY < -0.22 && Math.abs(state.spinX) < 0.35) {
+          spinStatus.textContent = 'Draw';
+        } else if (r < 0.08) {
+          spinStatus.textContent = 'Centro';
+        } else {
+          spinStatus.textContent = 'Efeito';
+        }
+      }
+
+      const setSpinFromZone = e => {
+        const rect = spinZone.getBoundingClientRect();
+        let nx = (((e.clientX - rect.left) / rect.width) * 2 - 1) * 1.25;
+        let ny = (((e.clientY - rect.top) / rect.height) * 2 - 1) * 1.15;
+        const maxR = state.preventMiscue ? 0.92 : 1.25;
+        const len = Math.hypot(nx, ny);
+        if (len > maxR) {
+          nx = (nx / len) * maxR;
+          ny = (ny / len) * maxR;
+        }
+        state.spinX = nx;
+        state.spinY = -ny;
+        updateSpinDotUI();
+      };
+
+      spinZone.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        draggingSpin = true;
+        spinZone.setPointerCapture(e.pointerId);
+        setSpinFromZone(e);
+      });
+      spinZone.addEventListener('pointermove', e => {
+        if (draggingSpin) setSpinFromZone(e);
+      });
+      spinZone.addEventListener('pointerup', () => {
+        draggingSpin = false;
+      });
+      document.getElementById('btn-reset-spin').addEventListener('click', () => {
+        state.spinX = state.spinY = 0;
+        updateSpinDotUI();
+      });
+      document.getElementById('btn-toggle-miscue').addEventListener('click', () => {
+        state.preventMiscue = !state.preventMiscue;
+        if (state.preventMiscue) {
+          const len = Math.hypot(state.spinX, state.spinY);
+          if (len > 0.92) {
+            state.spinX = (state.spinX / len) * 0.92;
+            state.spinY = (state.spinY / len) * 0.92;
+          }
+        }
+        updateSpinDotUI();
+        syncSettingsUI();
+        showToast(state.preventMiscue ? 'Proteção contra espirro ativada' : 'Espirro livre na borda');
+      });
+
+      const settingsModal = document.getElementById('settings-modal');
+      let pausedBySettings = false;
+      const openSettings = () => {
+        if (state.inGame && !state.paused) {
+          state.paused = true;
+          pausedBySettings = true;
+        }
+        syncSettingsUI();
+        settingsModal.classList.remove('hidden');
+      };
+      const closeSettings = () => {
+        settingsModal.classList.add('hidden');
+        if (pausedBySettings) {
+          state.paused = false;
+          pausedBySettings = false;
+        }
+      };
+      document.getElementById('btn-menu-settings').addEventListener('click', openSettings);
+      document.getElementById('btn-hud-settings').addEventListener('click', openSettings);
+      document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+
+      document.getElementById('btn-toggle-pull').addEventListener('click', () => {
+        state.pullCueEnabled = !state.pullCueEnabled;
+        state.pullBack = 0;
+        state.power = 0;
+        updatePowerUI();
+        syncSettingsUI();
+      });
+      document.getElementById('btn-toggle-aim').addEventListener('click', () => {
+        state.aimAssistEnabled = !state.aimAssistEnabled;
+        syncSettingsUI();
+      });
+
+      document.getElementById('btn-side-1').addEventListener('click', () => {
+        state.humanSide = 1;
+        document.getElementById('btn-side-1').classList.add('active');
+        document.getElementById('btn-side-2').classList.remove('active');
+      });
+      document.getElementById('btn-side-2').addEventListener('click', () => {
+        state.humanSide = 2;
+        document.getElementById('btn-side-2').classList.add('active');
+        document.getElementById('btn-side-1').classList.remove('active');
+      });
+
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.difficulty = btn.dataset.diff;
+        });
+      });
+      document.getElementById('btn-mode-ai').addEventListener('click', () => startGame('ai'));
+      document.getElementById('btn-mode-local').addEventListener('click', () => startGame('local'));
+      document.getElementById('btn-mode-crazy').addEventListener('click', () => startGame('crazy'));
+      document.getElementById('btn-mode-custom').addEventListener('click', () => startGame('custom'));
+
+      document.getElementById('btn-move-balls').addEventListener('click', () => {
+        state.freeBallMode = !state.freeBallMode;
+        updateHUD();
+        updateBIHBadge();
+        showToast(state.freeBallMode ? 'Arraste qualquer bola na mesa' : 'Pronto para tacar');
+      });
+
+      document.getElementById('btn-cam').addEventListener('click', () => {
+        const order = getAvailableCameras();
+        const nextIdx = (order.indexOf(state.cameraMode) + 1) % order.length;
+        state.cameraMode = order[nextIdx];
+        document.getElementById('cam-label').textContent = getCameraLabel(state.cameraMode);
+        if (state.cameraMode === 'focus') {
+          const target = getFocusedBall();
+          showToast(target && target.id !== 0 ? `Focando bola ${target.id}` : 'Focando bola branca');
+        }
+      });
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        document.getElementById('icon-sound-on').style.display = state.soundEnabled ? 'block' : 'none';
+        document.getElementById('icon-sound-off').style.display = state.soundEnabled ? 'none' : 'block';
+      });
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        state.paused = true;
+        document.getElementById('pause-screen').classList.remove('hidden');
+      });
+      document.getElementById('btn-resume').addEventListener('click', () => {
+        state.paused = false;
+        document.getElementById('pause-screen').classList.add('hidden');
+      });
+      document.getElementById('btn-pause-restart').addEventListener('click', () => startGame(state.mode));
+      document.getElementById('btn-win-restart').addEventListener('click', () => startGame(state.mode));
+
+      const goMenu = () => {
+        state.inGame = false;
+        state.paused = false;
+        state.timerActive = false;
+        state.freeBallMode = false;
+        state.selectedBallId = null;
+        if (state.cameraMode === 'focus') state.cameraMode = '3d';
+        updateCoinsUI();
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('pause-screen').classList.add('hidden');
+        document.getElementById('win-screen').classList.add('hidden');
+        document.getElementById('menu-screen').classList.remove('hidden');
+        document.getElementById('btn-menu-settings').classList.remove('hidden');
+      };
+      document.getElementById('btn-pause-menu').addEventListener('click', goMenu);
+      document.getElementById('btn-win-menu').addEventListener('click', goMenu);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =========================================================================
+      // LOOP PRINCIPAL DE ANIMAÇÃO E SIMULAÇÃO
+      // =========================================================================
+      let lastTime = performance.now();
+      let accumulator = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (state.inGame && !state.paused && !state.gameOver && !state.moving && state.timerActive && state.mode !== 'custom') {
+          state.turnTimeLeft -= dt;
+          updateTimerUI();
+          if (state.turnTimeLeft <= 0) {
+            state.currentPlayer = state.currentPlayer === 1 ? 2 : 1;
+            state.ballInHand = true;
+            showToast('Tempo esgotado! Bola na mão.');
+            updateHUD();
+            updateBIHBadge();
+            resetTurnTimer();
+            if (state.mode === 'ai' && state.currentPlayer !== state.humanSide) {
+              runAI();
+            }
+          }
+        }
+
+        if (state.inGame && !state.paused && state.moving) {
+          accumulator += dt;
+          let steps = 0;
+          let anyMoving = true;
+          while (accumulator >= FIXED_DT && steps < 10) {
+            anyMoving = physicsStep(FIXED_DT);
+            accumulator -= FIXED_DT;
+            steps++;
+          }
+          syncBallMeshes();
+          if (!anyMoving) {
+            state.moving = false;
+            evaluateTurn();
+          }
+        }
+
+        updateAimVisuals();
+        updateCamera();
+        renderer.render(scene, camera);
+      }
+
+      syncSettingsUI();
+      updateCoinsUI();
+      createBalls();
+      rackBalls();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
